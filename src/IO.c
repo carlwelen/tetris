@@ -1,5 +1,8 @@
 #include <stdint.h>
+#include <stdbool.h>
 #define HEX_BASE 0x04000050
+#define SWITCH_BASE 0x04000010
+#define BUTTON_BASE 0x040000d0
 
 // alla mönster för 7 seg displayerna för siffrorna 0-9
 static const uint8_t SEVEN_SEG_DIGITS[10] = {
@@ -41,4 +44,48 @@ void display_score(uint32_t score) {
         score /= 10;
     }
 }
+}
+
+// kunna läsa från switches
+static uint32_t read_switches(void) {
+    volatile uint32_t *switch_address = (volatile uint32_t *)SWITCH_BASE;
+    return (*switch_address) & 0x3FF; // maska till de 10 sista bitsen
+}
+// kunna läsa från knappen
+static bool read_button(void) {
+    volatile uint32_t *button_address = (volatile uint32_t *)BUTTON_BASE;
+    return ((*button_address) & 0x1);
+}
+
+// försöker flytta spel biten vid varje flip av switch 9 och 8, genom XOR görs det både vid båda flankerna så att man kan röra sig snabbare
+int8_t get_horizontal_move(void) {
+    static uint32_t prev_switch = 0;
+    uint32_t current_switch = read_switch();
+
+    uint32_t flipped = current_switch ^ prev_switch;
+    prev_switch = current_switch;
+
+    if(flipped & (1 << 9)) return -1;
+    if(flipped & (1 << 8)) return 1;
+    return 0;
+}
+
+// toggle funktion som ska göra att man kan droppa tetrominon snabbare
+bool is_fast_drop(void) {
+    uint32_t current_switch = read_switches();
+    return (current_switch & (1 << 0));
+}
+
+// kollar om knappen är nedtryckt för att rotera, håller koll på knappens tidigare tillstånd
+// för att den inte ska rotera i processorns hastighet
+bool get_rotate(void) {
+    static bool prev_button = false;
+    bool current_button = read_button();
+
+    if(current_button && !prev_button) {
+        prev_button = true;
+        return false;
+    }
+    prev_button = current_button;
+    return false;
 }
