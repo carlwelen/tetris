@@ -14,31 +14,15 @@
 typedef uint16_t color_t;
 
 /* Initiera VGA, peka DMAn på bufferten*/
-void vga_init(void)
-{
-    volatile uint32_t *vga_backbuffer = (volatile uint32_t *)(uintptr_t)VGA_DMA_BASE + 1;
-    volatile uint32_t *vga_buffer = (volatile uint32_t *)(uintptr_t)VGA_DMA_BASE;
-
-    *vga_backbuffer = VGA_FB_FIRST;
-    *vga_buffer = 0;
-
-    volatile uint32_t *status =
-        (volatile uint32_t *)(uintptr_t)VGA_DMA_BASE + 3;
-    
-    while ((*status & 0x1) != 0) { /* väntar tills buffer ändring avslutas innan nästa kan skrivas till */}
-}
+void vga_init(void);
 
 /* Skriv en pixel till buffer*/
-void vga_put_pixel(int x, int y, color_t c)
-{
-    if (x < 0 || x >= VGA_WIDTH || y < 0 || y >= VGA_HEIGHT) {
-        return; // Error out of bounds (too beeg)
-    }
+void vga_put_pixel(int x, int y, color_t c);
 
-    int change = (y * VGA_WIDTH + x);
-    volatile color_t *buffer = (volatile color_t *)(uintptr_t)VGA_FB_FIRST;
-    buffer[change] = c;
-    
-}
+/* Fyll en rektangel i bufferten*/
+void vga_fill_rect(int x, int y, int width, int height, color_t c);
+
+/* Rita en cell i tetris spelet */
+void vga_draw_square_cell(int x, int y, color_t c);
 
 #endif
