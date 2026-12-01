@@ -36,8 +36,3 @@ void vga_fill_rect(int x, int y, int width, int height, color_t c)
         }
     }
 }
-
-void vga_draw_square_cell(int x, int y, color_t c)
-{
-    vga_fill_rect((x+20) * 10, (y+20) * 10, 10, 10, c);
-}

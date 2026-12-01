@@ -22,7 +22,4 @@ void vga_put_pixel(int x, int y, color_t c);
 /* Fyll en rektangel i bufferten*/
 void vga_fill_rect(int x, int y, int width, int height, color_t c);
 
-/* Rita en cell i tetris spelet */
-void vga_draw_square_cell(int x, int y, color_t c);
-
 #endif
