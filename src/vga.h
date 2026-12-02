@@ -11,7 +11,7 @@
 #define VGA_WIDTH 320
 #define VGA_HEIGHT 240
 
-typedef uint16_t color_t;
+typedef uint8_t color_t;
 
 /* Initiera VGA, peka DMAn på bufferten*/
 void vga_init(void);

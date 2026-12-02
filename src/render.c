@@ -341,6 +341,18 @@ void render_invalidate(void)
     previous_frame_valid = false;
 }
 
+/* 8-bit RGB332-färger för bitarna så att de syns tydligare */
+static const color_t PIECE_COLORS[8] = {
+    0x00, /* CELL_EMPTY */
+    0x1F, /* PIECE_I (ljusblå) */
+    0xFC, /* PIECE_O (gul) */
+    0xA3, /* PIECE_T (lila) */
+    0x1C, /* PIECE_S (grön) */
+    0xE0, /* PIECE_Z (röd) */
+    0x03, /* PIECE_J (blå) */
+    0xEC  /* PIECE_L (orange) */
+};
+
 void render_frame(GameState *state, color_t foreground, color_t background)
 {
     /* Om en annan skärm eller palett används, blir den sparade bilden oanvändbar. */
@@ -392,7 +404,8 @@ void render_frame(GameState *state, color_t foreground, color_t background)
                 if (full_redraw || cells[y][x] != previous_cells[y][x]) {
                     
                     color_t color = cells[y][x] == CELL_EMPTY
-                        ? background : (color_t)cells[y][x];
+                        ? background // hämtar färgen från färpaletten så att kontrast blir tydligare
+                        : (cells[y][x] < 8 ? PIECE_COLORS[cells[y][x]] : foreground);
                     vga_draw_square_cell(x, y, color);
                 }
                 previous_cells[y][x] = cells[y][x];
