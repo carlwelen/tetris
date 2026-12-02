@@ -341,7 +341,9 @@ void render_invalidate(void)
     previous_frame_valid = false;
 }
 
-/* 8-bit RGB332-färger för bitarna så att de syns tydligare */
+// 8 bitars rbg332 färg lista för att få tydligare färger 
+// https://roger-random.github.io/RGB332_color_wheel_three.js/
+// finns för att hitta färgerna
 static const color_t PIECE_COLORS[8] = {
     0x00, /* CELL_EMPTY */
     0x1F, /* PIECE_I (ljusblå) */
