@@ -30,13 +30,16 @@ bool shape_has_block(PieceType type, uint8_t rot, int r, int c) {
 
 /*
 https://stackoverflow.com/questions/7602919/how-do-i-generate-random-numbers-without-rand-function
-LSFR (Linear Feedback Shift Register)
+LSFR (Linear Shift Feedback Register)
 för att undvika att använda rand()
 kör XOR på bit 0,2,3,5 ; maskar så vi får sista biten
 "puttar av" sista biten och lägger till den maskade biten längsfram
 mod 7 för att få 0-6 sen +1 för att få index på tetrominon
 */
 static uint16_t lsfr = 0xACE1u;
+void tetris_seed(uint16_t seed) {
+    lsfr = (seed != 0) ? seed : 0xACE1u;
+} 
 
 static PieceType random_piece_type(void) {
   uint16_t bit = ((lsfr >> 0) ^ (lsfr >> 2) ^ (lsfr >> 3) ^ (lsfr >> 5)) & 1;
@@ -212,7 +215,7 @@ static void clear_lines(GameState *state) {
   if (lines_clear > 0) {
     state->score += POINTS[lines_clear] * state->level;
     state->level =
-        1 + (state->score / 6767); // ändra senare till vad som tycks lämpligt
+        1 + (state->score / 700); // ändra senare till vad som tycks lämpligt
                                    // per level med lite testning
   }
 }
