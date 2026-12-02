@@ -44,5 +44,6 @@ void tetris_move_horizontal(GameState *state, int8_t dx); // dx = -1 (vänster) 
 void tetris_rotate(GameState *state);
 void tetris_fast_drop(GameState *state);
 void tetris_tick(GameState *state); // Anropas vid timerns tick som fungerar som gravitationen
+bool shape_has_block(PieceType type, uint8_t rot, int r, int c);
 
 #endif
