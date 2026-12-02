@@ -13,7 +13,6 @@
 
 #define BORDER_THICKNESS 2
 
-/* The last displayed board includes both locked cells and the active piece. */
 static uint8_t previous_cells[BOARD_HEIGHT][BOARD_WIDTH];
 static bool previous_frame_valid = false;
 static bool previous_game_over;
@@ -128,7 +127,7 @@ void draw_current_piece(const GameState *state){
 }
 
 /*
- * Bits 0–6 represent segments a–g:
+ * Bits 0–6 är segment a–g:
  *
  *     a
  *    ---
@@ -336,6 +335,7 @@ void draw_game_over(const GameState *state,
     );
 }
 
+/* Kalla på denna efter direkt ritning, skärmrensning eller ominitiering av VGA. */
 void render_invalidate(void)
 {
     previous_frame_valid = false;
@@ -343,7 +343,7 @@ void render_invalidate(void)
 
 void render_frame(GameState *state, color_t foreground, color_t background)
 {
-    /* A different screen or palette makes the saved image unusable. */
+    /* Om en annan skärm eller palett används, blir den sparade bilden oanvändbar. */
     bool full_redraw = !previous_frame_valid
         || state->game_over != previous_game_over
         || foreground != previous_foreground
@@ -390,7 +390,7 @@ void render_frame(GameState *state, color_t foreground, color_t background)
         for (int y = 0; y < BOARD_HEIGHT; y++) {
             for (int x = 0; x < BOARD_WIDTH; x++) {
                 if (full_redraw || cells[y][x] != previous_cells[y][x]) {
-                    /* Preserve the provisional piece-ID colour mapping. */
+                    
                     color_t color = cells[y][x] == CELL_EMPTY
                         ? background : (color_t)cells[y][x];
                     vga_draw_square_cell(x, y, color);
