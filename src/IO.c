@@ -24,8 +24,7 @@ static void set_hex_digit(int display_num, int digit) {
   if (display_num < 0 || display_num > 5)
     return;
   volatile uint32_t *hex_addr =
-      (volatile uint32_t *)(HEX_BASE +
-                            (display_num * 0x10)); // addressen till rätt led
+      (volatile uint32_t *)(HEX_BASE +(display_num * 0x10)); // addressen till rätt led
 
   if (digit < 0 || digit > 9) {
     *hex_addr = 0xFF; // Släck displayen helt
