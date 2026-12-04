@@ -3,7 +3,7 @@
 #include "IO.h"
 #include "vga.h"
 #include "render.h"
-#include "tetris.h"
+#include "highscore_menu.h"
 
 #define FOREGROUND_COLOR ((color_t)0xFF)
 #define BACKGROUND_COLOR ((color_t)0x00)
@@ -57,6 +57,9 @@ static uint32_t gravity_ticks_for_level(uint8_t level) {
 
 int main(void) {
     GameState game;
+    HighScoreList highscores;
+    HighScoreMenu highscore_menu;
+    bool menu_active = false;
     uint32_t last_score;
     uint32_t last_irq_ticks = 0;
     uint32_t gravity_counter = 0;
@@ -64,6 +67,7 @@ int main(void) {
     vga_init();
     render_invalidate();
 
+    highscore_init(&highscores); // behåll listan mellan spel, men inte efter strömavbrott
     tetris_init(&game);
     last_score = game.score;
     display_score(game.score);
@@ -106,19 +110,39 @@ int main(void) {
                 last_score = game.score;
             }
         }
-        else {
-                if(get_rotate()) {
-                    tetris_seed(seed_counter);
-                    tetris_init(&game);
-                    last_score = game.score;
-                    display_score(game.score);
-                    gravity_counter = 0;
-                    last_irq_ticks = timer_ticks;
-                    get_horizontal_move();
-                }
+
+        if (game.game_over) {
+            if (!menu_active) {
+                highscore_menu_begin(&highscore_menu, game.score,
+                                     is_button_pressed(), timer_ticks);
+                menu_active = true;
+            } else if (highscore_menu_update(&highscore_menu, &highscores,
+                                             get_highscore_initial(),
+                                             is_button_pressed(), timer_ticks)) {
+                tetris_seed(seed_counter);
+                tetris_init(&game);
+                last_score = game.score;
+                display_score(game.score);
+                gravity_counter = 0;
+                last_irq_ticks = timer_ticks;
+                // Förbruka gamla indata så bekräftelsen inte roterar nästa bit.
+                get_horizontal_move();
+                get_rotate();
+                menu_active = false;
+                render_invalidate();
             }
+
+            if (menu_active && highscore_menu.dirty) {
+                draw_highscore_menu(&highscore_menu, &highscores,
+                                    FOREGROUND_COLOR, BACKGROUND_COLOR);
+                highscore_menu.dirty = false;
+            }
+        }
+
         seed_counter++;
-        render_frame(&game, FOREGROUND_COLOR, BACKGROUND_COLOR);
+        if (!game.game_over) {
+            render_frame(&game, FOREGROUND_COLOR, BACKGROUND_COLOR);
+        }
     }
 
     return 0;

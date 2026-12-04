@@ -240,18 +240,46 @@ void draw_score_and_level(const GameState *state,
  * Varje bokstav representeras av 7 rader med 5 pixlar vardera.
  * De lägsta fem bitarna beskriver pixeln.
  */
-static const char LETTER_NAMES[] = "GAMEOVRSC";
+static const char LETTER_NAMES[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-";
 
-static const uint8_t LETTER_ROWS[9][7] = {
-    {14, 17, 16, 23, 17, 17, 14}, /* G */
+static const uint8_t LETTER_ROWS[][7] = {
     {14, 17, 17, 31, 17, 17, 17}, /* A */
-    {17, 27, 21, 21, 17, 17, 17}, /* M */
+    {30, 17, 17, 30, 17, 17, 30}, /* B */
+    {14, 17, 16, 16, 16, 17, 14}, /* C */
+    {30, 17, 17, 17, 17, 17, 30}, /* D */
     {31, 16, 16, 30, 16, 16, 31}, /* E */
+    {31, 16, 16, 30, 16, 16, 16}, /* F */
+    {14, 17, 16, 23, 17, 17, 14}, /* G */
+    {17, 17, 17, 31, 17, 17, 17}, /* H */
+    {14,  4,  4,  4,  4,  4, 14}, /* I */
+    { 7,  2,  2,  2, 18, 18, 12}, /* J */
+    {17, 18, 20, 24, 20, 18, 17}, /* K */
+    {16, 16, 16, 16, 16, 16, 31}, /* L */
+    {17, 27, 21, 21, 17, 17, 17}, /* M */
+    {17, 25, 21, 19, 17, 17, 17}, /* N */
     {14, 17, 17, 17, 17, 17, 14}, /* O */
-    {17, 17, 17, 17, 17, 10,  4}, /* V */
+    {30, 17, 17, 30, 16, 16, 16}, /* P */
+    {14, 17, 17, 17, 21, 18, 13}, /* Q */
     {30, 17, 17, 30, 20, 18, 17}, /* R */
     {15, 16, 16, 14,  1,  1, 30}, /* S */
-    {14, 17, 16, 16, 16, 17, 14}  /* C */
+    {31,  4,  4,  4,  4,  4,  4}, /* T */
+    {17, 17, 17, 17, 17, 17, 14}, /* U */
+    {17, 17, 17, 17, 17, 10,  4}, /* V */
+    {17, 17, 17, 17, 21, 27, 17}, /* W */
+    {17, 17, 10,  4, 10, 17, 17}, /* X */
+    {17, 17, 10,  4,  4,  4,  4}, /* Y */
+    {31,  1,  2,  4,  8, 16, 31}, /* Z */
+    {14, 17, 19, 21, 25, 17, 14}, /* 0 */
+    { 4, 12,  4,  4,  4,  4, 14}, /* 1 */
+    {14, 17,  1,  2,  4,  8, 31}, /* 2 */
+    {30,  1,  1, 14,  1,  1, 30}, /* 3 */
+    { 2,  6, 10, 18, 31,  2,  2}, /* 4 */
+    {31, 16, 16, 30,  1,  1, 30}, /* 5 */
+    {14, 16, 16, 30, 17, 17, 14}, /* 6 */
+    {31,  1,  2,  4,  8,  8,  8}, /* 7 */
+    {14, 17, 17, 14, 17, 17, 14}, /* 8 */
+    {14, 17, 17, 15,  1,  1, 14}, /* 9 */
+    { 0,  0,  0, 31,  0,  0,  0}  /* - */
 };
 
 /* Helper funktion för att rita text. */
@@ -292,9 +320,7 @@ static void draw_text(int x, int y, const char *text,
     }
 }
 
-void draw_game_over(const GameState *state,
-                    color_t foreground,
-                    color_t background)
+static void draw_final_score(uint32_t score, color_t foreground, color_t background)
 {
     const int title_scale = 3;
     const int label_scale = 2;
@@ -328,11 +354,80 @@ void draw_game_over(const GameState *state,
     draw_number(
         (VGA_WIDTH - score_width) / 2,
         135,
-        state->score,
+        score,
         score_places,
         foreground,
         background
     );
+}
+
+void draw_game_over(const GameState *state,
+                    color_t foreground, color_t background)
+{
+    draw_final_score(state->score, foreground, background);
+}
+
+static void draw_centered_text(int y, const char *text, int scale, color_t color)
+{
+    int length = 0;
+    while (text[length] != '\0') {
+        length++;
+    }
+    int width = length > 0 ? (length * 6 - 1) * scale : 0;
+    draw_text((VGA_WIDTH - width) / 2, y, text, scale, color);
+}
+
+void draw_highscore_menu(const HighScoreMenu *menu, const HighScoreList *list,
+                         color_t foreground, color_t background)
+{
+    /* The game renderer's saved image no longer matches the screen. */
+    render_invalidate();
+    if (menu->screen == HIGHSCORE_GAME_OVER) {
+        draw_final_score(menu->score, foreground, background);
+        draw_centered_text(210, "HOLD KEY TO CONTINUE", 1, foreground);
+        return;
+    }
+
+    vga_fill_rect(0, 0, VGA_WIDTH, VGA_HEIGHT, background);
+    if (menu->screen == HIGHSCORE_ENTER_INITIALS) {
+        draw_centered_text(20, "NEW HIGH SCORE", 2, foreground);
+        const int score_width = 10 * (DIGIT_WIDTH + DIGIT_GAP) - DIGIT_GAP;
+        draw_number((VGA_WIDTH - score_width) / 2, 50, menu->score, 10,
+                    foreground, background);
+
+        const int scale = 4;
+        const int start = (VGA_WIDTH - (HIGHSCORE_INITIALS * 6 - 1) * scale) / 2;
+        draw_text(start, 95, menu->initials, scale, foreground);
+        vga_fill_rect(start + menu->selected * 6 * scale, 127, 5 * scale, 2,
+                      foreground);
+        draw_centered_text(160, "SW7 TO SW3 SELECT LETTER", 1, foreground);
+        draw_centered_text(175, "0 A   25 Z", 1, foreground);
+        draw_centered_text(200, menu->selected + 1 < HIGHSCORE_INITIALS
+                            ? "HOLD KEY FOR NEXT LETTER" : "HOLD KEY TO SAVE",
+                           1, foreground);
+        return;
+    }
+
+    draw_centered_text(10, "HIGH SCORES", 2, foreground);
+    for (int i = 0; i < HIGHSCORE_CAPACITY; i++) {
+        int y = 44 + i * 28;
+        bool highlight = i == menu->inserted_rank;
+        color_t ink = highlight ? background : foreground;
+        color_t paper = highlight ? foreground : background;
+        if (highlight) {
+            vga_fill_rect(10, y - 3, VGA_WIDTH - 20, 24, paper);
+        }
+        draw_digit(16, y, (uint8_t)(i + 1), ink);
+        if (i < list->count) {
+            draw_text(44, y + 2, list->entries[i].initials, 2, ink);
+            draw_number(164, y, list->entries[i].score, 10, ink, paper);
+        } else {
+            draw_text(44, y + 2, "---", 2, ink);
+            draw_text(250, y + 2, "---", 2, ink);
+        }
+    }
+    draw_centered_text(210, "HOLD KEY TO PLAY AGAIN", 1, foreground);
+    draw_centered_text(228, "SCORES RESET WHEN POWERED OFF", 1, foreground);
 }
 
 /* Kalla på denna efter direkt ritning, skärmrensning eller ominitiering av VGA. */

@@ -1,5 +1,6 @@
 #include <stdbool.h>
 #include <stdint.h>
+#include "IO.h"
 #define HEX_BASE 0x04000050
 #define SWITCH_BASE 0x04000010
 #define BUTTON_BASE 0x040000d0
@@ -60,6 +61,15 @@ static uint32_t read_switches(void) {
 static bool read_button(void) {
   volatile uint32_t *button_address = (volatile uint32_t *)BUTTON_BASE;
   return ((*button_address) & 0x1);
+}
+
+bool is_button_pressed(void) {
+  return read_button();
+}
+
+char get_highscore_initial(void) {
+  uint32_t letter = (read_switches() >> 3) & 0x1Fu;
+  return (char)('A' + (letter < 26 ? letter : 25));
 }
 
 // försöker flytta spel biten vid varje flip av switch 9 och 8, genom XOR görs
